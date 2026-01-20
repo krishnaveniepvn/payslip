@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Payslip Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #8713aa 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .form-section, .payslip-section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1, h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #8e11c0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #7405a7;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #b808e8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+            margin-right: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #38a169;
+        }
+
+        .btn-tertiary {
+            background: #ed8936;
+            color: white;
+        }
+
+        .btn-tertiary:hover {
+            background: #dd6b20;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Payslip Styles */
+        #payslip {
+            background: white;
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .company-info h2 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .company-subtitle {
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .month-info {
+            text-align: right;
+        }
+
+        .month-label {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .month-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .company-details {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+
+        .company-details p {
+            color: #4a5568;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .section-title {
+            color: #667eea;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+
+        .info-label {
+            color: #718096;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .info-value {
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .income-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .income-table, .deduction-table {
+            width: 100%;
+        }
+
+        .income-table th, .deduction-table th {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .income-table td, .deduction-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        .total-row {
+            background: #667eea;
+            color: white;
+            font-weight: 700;
+        }
+
+        .deduction-table th {
+            background: #805ad5;
+        }
+
+        .deduction-table .total-row {
+            background: #805ad5;
+        }
+
+        .net-payable {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .net-payable-header {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .net-payable-subtitle {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .net-payable-amount {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .amount-words {
+            text-align: center;
+            font-style: italic;
+            color: #718096;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .form-section, .button-group {
+                display: none !important;
+            }
+            .payslip-section {
+                box-shadow: none;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Input Form Section -->
+        <div class="form-section" id="formSection">
+            <h1>Employee Payslip Generator</h1>
+            
+            <h2>Company Details</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" id="companyName" value="VETRI IT SYSTEMS PVT LTD." required>
+                </div>
+                <div class="form-group">
+                    <label>Company Address</label>
+                    <textarea id="companyAddress" rows="3">Snanthi complex, Second floor,
+Surandai, Tenkasi - 627 859
+India</textarea>
+                </div>
+            </div>
+
+            <h2>Employee Information</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Employee Name</label>
+                    <input type="text" id="empName" required>
+                </div>
+                <div class="form-group">
+                    <label>Employee ID</label>
+                    <input type="text" id="empId" required>
+                </div>
+                <div class="form-group">
+                    <label>Pay Period Start</label>
+                    <input type="date" id="periodStart" required>
+                </div>
+                <div class="form-group">
+                    <label>Pay Period End</label>
+                    <input type="date" id="periodEnd" required>
+                </div>
+                <div class="form-group">
+                    <label>Payment Date</label>
+                    <input type="date" id="paymentDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Payslip Month & Year</label>
+                    <input type="month" id="payslipMonth" required>
+                </div>
+                <div class="form-group">
+                    <label>Paid Days</label>
+                    <input type="number" id="paidDays" value="26" required>
+                </div>
+                <div class="form-group">
+                    <label>Loss of Pay Days</label>
+                    <input type="number" id="lopDays" value="0" required>
+                </div>
+            </div>
+
+            <h2>Earnings</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Basic Salary (₹)</label>
+                    <input type="number" id="basicSalary" value="15000" required>
+                </div>
+                <div class="form-group">
+                    <label>Incentive (₹)</label>
+                    <input type="number" id="incentive" value="1000">
+                </div>
+            </div>
+
+            <h2>Deductions</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Income Tax (₹)</label>
+                    <input type="number" id="incomeTax" value="500">
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="generatePayslip()">Generate Payslip</button>
+        </div>
+
+        <!-- Payslip Section -->
+        <div class="payslip-section hidden" id="payslipSection">
+            <div id="payslip">
+                <div class="header">
+                    <div class="company-info">
+                        <h2 id="displayCompanyName">VETRI IT SYSTEMS</h2>
+                        <div class="company-subtitle">-Employee Payslip-</div>
+                    </div>
+                    <div class="month-info">
+                        <div class="month-label">Payslip for the Month</div>
+                        <div class="month-value" id="displayMonth">OCTOBER 2025</div>
+                    </div>
+                </div>
+
+                <div class="company-details" id="displayCompanyAddress">
+                    <p>Snanthi complex, Second floor,<br>
+                    Surandai, Tenkasi - 627 859<br>
+                    India</p>
+                </div>
+
+                <div class="section-title">Employee Pay Summary</div>
+                <div class="info-grid">
+                    <div class="info-row">
+                        <span class="info-label">Employee Name</span>
+                        <span class="info-value" id="displayEmpName">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Paid Days</span>
+                        <span class="info-value" id="displayPaidDays">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Employee ID</span>
+                        <span class="info-value" id="displayEmpId">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Loss of Pay Days</span>
+                        <span class="info-value" id="displayLopDays">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Pay Period</span>
+                        <span class="info-value" id="displayPeriod">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Payment Date</span>
+                        <span class="info-value" id="displayPaymentDate">-</span>
+                    </div>
+                </div>
+
+                <div class="section-title">Income Details</div>
+                <div class="income-section">
+                    <div>
+                        <table class="income-table">
+                            <thead>
+                                <tr>
+                                    <th>Earnings</th>
+                                    <th style="text-align: right;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="earningsBody">
+                                <tr>
+                                    <td>Basic</td>
+                                    <td style="text-align: right;">₹ 15,000</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="total-row">
+                                    <td>Gross Earnings</td>
+                                    <td style="text-align: right;" id="grossEarnings">₹ 16,000</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div>
+                        <table class="deduction-table">
+                            <thead>
+                                <tr>
+                                    <th>Deduction</th>
+                                    <th style="text-align: right;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deductionsBody">
+                                <tr>
+                                    <td>Income Tax</td>
+                                    <td style="text-align: right;">₹ 500</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="total-row">
+                                    <td>Total Deduction</td>
+                                    <td style="text-align: right;" id="totalDeductions">₹ 500</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="net-payable">
+                    <div class="net-payable-header">TOTAL NET PAYABLE</div>
+                    <div class="net-payable-subtitle">Gross Earnings - Total Deduction</div>
+                    <div class="net-payable-amount" id="netPayable">₹ 15,500</div>
+                </div>
+
+                <div class="amount-words" id="amountWords">
+                    Amount in words: Indian Rupee Fifteen thousand Five Hundred Only
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="downloadPDF()">Download PDF</button>
+                <button class="btn btn-tertiary" onclick="printPayslip()">Print Payslip</button>
+                <button class="btn btn-primary" onclick="editPayslip()">Edit Details</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function numberToWords(num) {
+            const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+            const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+
+            if (num === 0) return 'Zero';
+
+            function convertHundreds(n) {
+                let str = '';
+                if (n > 99) {
+                    str += ones[Math.floor(n / 100)] + ' Hundred ';
+                    n %= 100;
+                }
+                if (n > 19) {
+                    str += tens[Math.floor(n / 10)] + ' ';
+                    n %= 10;
+                }
+                if (n > 9) {
+                    str += teens[n - 10] + ' ';
+                    return str;
+                }
+                str += ones[n] + ' ';
+                return str;
+            }
+
+            let word = '';
+            if (num >= 10000000) {
+                word += convertHundreds(Math.floor(num / 10000000)) + 'Crore ';
+                num %= 10000000;
+            }
+            if (num >= 100000) {
+                word += convertHundreds(Math.floor(num / 100000)) + 'Lakh ';
+                num %= 100000;
+            }
+            if (num >= 1000) {
+                word += convertHundreds(Math.floor(num / 1000)) + 'Thousand ';
+                num %= 1000;
+            }
+            word += convertHundreds(num);
+
+            return word.trim();
+        }
+
+        function formatCurrency(amount) {
+            return '₹ ' + amount.toLocaleString('en-IN');
+        }
+
+        function generatePayslip() {
+            // Get form values
+            const companyName = document.getElementById('companyName').value;
+            const companyAddress = document.getElementById('companyAddress').value;
+            const empName = document.getElementById('empName').value;
+            const empId = document.getElementById('empId').value;
+            const periodStart = document.getElementById('periodStart').value;
+            const periodEnd = document.getElementById('periodEnd').value;
+            const paymentDate = document.getElementById('paymentDate').value;
+            const payslipMonth = document.getElementById('payslipMonth').value;
+            const paidDays = document.getElementById('paidDays').value;
+            const lopDays = document.getElementById('lopDays').value;
+            const basicSalary = parseFloat(document.getElementById('basicSalary').value) || 0;
+            const incentive = parseFloat(document.getElementById('incentive').value) || 0;
+            const incomeTax = parseFloat(document.getElementById('incomeTax').value) || 0;
+
+            // Validation
+            if (!empName || !empId) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            // Calculate totals
+            const grossEarnings = basicSalary + incentive;
+            const totalDeductions = incomeTax;
+            const netPayable = grossEarnings - totalDeductions;
+
+            // Format month
+            const monthDate = new Date(payslipMonth + '-01');
+            const monthYear = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+
+            // Update payslip
+            document.getElementById('displayCompanyName').textContent = companyName.split(' ').slice(0, 3).join(' ');
+            document.getElementById('displayCompanyAddress').innerHTML = '<p>' + companyAddress.replace(/\n/g, '<br>') + '</p>';
+            document.getElementById('displayMonth').textContent = monthYear;
+            document.getElementById('displayEmpName').textContent = empName;
+            document.getElementById('displayEmpId').textContent = empId;
+            document.getElementById('displayPaidDays').textContent = paidDays;
+            document.getElementById('displayLopDays').textContent = lopDays;
+            
+            const startDate = new Date(periodStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const endDate = new Date(periodEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            document.getElementById('displayPeriod').textContent = startDate + ' - ' + endDate;
+            
+            const payDate = new Date(paymentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            document.getElementById('displayPaymentDate').textContent = payDate;
+
+            // Update earnings table
+            let earningsHTML = `<tr><td>Basic</td><td style="text-align: right;">${formatCurrency(basicSalary)}</td></tr>`;
+            if (incentive > 0) {
+                earningsHTML += `<tr><td>Incentive</td><td style="text-align: right;">${formatCurrency(incentive)}</td></tr>`;
+            }
+            document.getElementById('earningsBody').innerHTML = earningsHTML;
+            document.getElementById('grossEarnings').textContent = formatCurrency(grossEarnings);
+
+            // Update deductions table
+            let deductionsHTML = '';
+            if (incomeTax > 0) {
+                deductionsHTML += `<tr><td>Income Tax</td><td style="text-align: right;">${formatCurrency(incomeTax)}</td></tr>`;
+            }
+            document.getElementById('deductionsBody').innerHTML = deductionsHTML;
+            document.getElementById('totalDeductions').textContent = formatCurrency(totalDeductions);
+
+            // Update net payable
+            document.getElementById('netPayable').textContent = formatCurrency(netPayable);
+
+            // Convert amount to words
+            const amountInWords = numberToWords(Math.floor(netPayable));
+            document.getElementById('amountWords').textContent = `Amount in words: Indian Rupee ${amountInWords} Only`;
+
+            // Show payslip
+            document.getElementById('formSection').classList.add('hidden');
+            document.getElementById('payslipSection').classList.remove('hidden');
+        }
+
+        function editPayslip() {
+            document.getElementById('formSection').classList.remove('hidden');
+            document.getElementById('payslipSection').classList.add('hidden');
+        }
+
+        function printPayslip() {
+            window.print();
+        }
+
+        async function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const payslip = document.getElementById('payslip');
+
+            try {
+                const canvas = await html2canvas(payslip, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false
+                });
+
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                const imgY = 10;
+
+                pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+                
+                const empName = document.getElementById('displayEmpName').textContent;
+                const month = document.getElementById('displayMonth').textContent;
+                pdf.save(`Payslip_${empName.replace(/\s+/g, '_')}_${month.replace(/\s+/g, '_')}.pdf`);
+            } catch (error) {
+                console.error('Error generating PDF:', error);
+                alert('Error generating PDF. Please try again.');
+            }
+        }
+
+        // Set default dates
+        window.onload = function() {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            
+            document.getElementById('periodStart').valueAsDate = firstDay;
+            document.getElementById('periodEnd').valueAsDate = lastDay;
+            document.getElementById('paymentDate').valueAsDate = today;
+            document.getElementById('payslipMonth').value = today.toISOString().slice(0, 7);
+        };
+    </script>
+</body>
+</html>
